@@ -221,7 +221,7 @@ pub(crate) mod serde_bincode_compat {
         parlia: Option<ParliaConfig>,
         extra_fields: BTreeMap<String, String>,
         deposit_contract_address: Option<Address>,
-        blob_schedule: BTreeMap<String, BlobParams>,
+        blob_schedule: BTreeMap<String, (u64, u64, u128)>,
         bpo1_time: Option<u64>,
         bpo2_time: Option<u64>,
         bpo3_time: Option<u64>,
@@ -267,7 +267,13 @@ pub(crate) mod serde_bincode_compat {
                 parlia: value.parlia,
                 extra_fields,
                 deposit_contract_address: value.deposit_contract_address,
-                blob_schedule: value.blob_schedule.clone(),
+                blob_schedule: value
+                    .blob_schedule
+                    .iter()
+                    .map(|(k, v)| {
+                        (k.clone(), (v.target_blob_count, v.max_blob_count, v.update_fraction))
+                    })
+                    .collect(),
                 bpo1_time: value.bpo1_time,
                 bpo2_time: value.bpo2_time,
                 bpo3_time: value.bpo3_time,
@@ -314,7 +320,23 @@ pub(crate) mod serde_bincode_compat {
                 parlia: value.parlia,
                 extra_fields,
                 deposit_contract_address: value.deposit_contract_address,
-                blob_schedule: value.blob_schedule,
+                blob_schedule: value
+                    .blob_schedule
+                    .into_iter()
+                    .map(|(k, v)| {
+                        (
+                            k,
+                            BlobParams {
+                                target_blob_count: v.0,
+                                max_blob_count: v.1,
+                                update_fraction: v.2,
+                                min_blob_fee: alloy_eips::eip4844::BLOB_TX_MIN_BLOB_GASPRICE,
+                                max_blobs_per_tx: v.1,
+                                blob_base_cost: 0,
+                            },
+                        )
+                    })
+                    .collect(),
                 bpo1_time: value.bpo1_time,
                 bpo2_time: value.bpo2_time,
                 bpo3_time: value.bpo3_time,
@@ -352,6 +374,82 @@ mod tests {
     fn test_custom_genesis_bincode_roundtrip() {
         let alloy_genesis = genesis_from_json(OP_SEPOLIA_GENESIS_JSON).unwrap();
         let genesis = Genesis::Custom(alloy_genesis.config);
+        let buf = bincode::serialize(&genesis).unwrap();
+        let deserialized = bincode::deserialize::<Genesis>(&buf).unwrap();
+
+        assert_eq!(genesis, deserialized);
+    }
+
+    #[test]
+    fn test_custom_genesis_serde_roundtrip() {
+        use alloy_eips::eip7840::BlobParams;
+        use alloy_genesis::ChainConfig;
+        use alloy_primitives::Address;
+        use std::collections::BTreeMap;
+
+        let mut blob_schedule = BTreeMap::new();
+        blob_schedule.insert(
+            "cancun".to_string(),
+            BlobParams {
+                target_blob_count: 3,
+                max_blob_count: 6,
+                update_fraction: 3338477,
+                min_blob_fee: 1,
+                max_blobs_per_tx: 6,
+                blob_base_cost: 0,
+            },
+        );
+        blob_schedule.insert(
+            "prague".to_string(),
+            BlobParams {
+                target_blob_count: 6,
+                max_blob_count: 9,
+                update_fraction: 5007716,
+                min_blob_fee: 1,
+                max_blobs_per_tx: 9,
+                blob_base_cost: 0,
+            },
+        );
+
+        let chain_config = ChainConfig {
+            chain_id: 900,
+            homestead_block: Some(0),
+            dao_fork_block: None,
+            dao_fork_support: false,
+            eip150_block: Some(0),
+            eip155_block: Some(0),
+            eip158_block: Some(0),
+            byzantium_block: Some(0),
+            constantinople_block: Some(0),
+            petersburg_block: Some(0),
+            istanbul_block: Some(0),
+            muir_glacier_block: Some(0),
+            berlin_block: Some(0),
+            london_block: Some(0),
+            arrow_glacier_block: Some(0),
+            gray_glacier_block: Some(0),
+            merge_netsplit_block: Some(0),
+            shanghai_time: Some(0),
+            cancun_time: Some(0),
+            prague_time: Some(0),
+            osaka_time: None,
+            terminal_total_difficulty: Some(Default::default()),
+            terminal_total_difficulty_passed: false,
+            ethash: None,
+            clique: None,
+            parlia: None,
+            extra_fields: Default::default(),
+            deposit_contract_address: Some(Address::ZERO),
+            blob_schedule,
+            bpo1_time: None,
+            bpo2_time: None,
+            bpo3_time: None,
+            bpo4_time: None,
+            bpo5_time: None,
+        };
+
+        let genesis = Genesis::Custom(chain_config);
+
         let buf = bincode::serialize(&genesis).unwrap();
         let deserialized = bincode::deserialize::<Genesis>(&buf).unwrap();
 

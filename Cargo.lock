@@ -3262,6 +3262,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "genesis-hash"
+version = "0.1.0"
+dependencies = [
+ "alloy-genesis",
+ "alloy-primitives",
+ "bincode",
+ "clap",
+ "rsp-primitives",
+ "serde_json",
+]
+
+[[package]]
 name = "getrandom"
 version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"

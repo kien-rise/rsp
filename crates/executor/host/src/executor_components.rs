@@ -12,7 +12,8 @@ use reth_optimism_chainspec::OpChainSpec;
 use reth_optimism_evm::OpEvmConfig;
 use reth_optimism_primitives::OpPrimitives;
 use reth_primitives_traits::NodePrimitives;
-use rsp_client_executor::{custom::CustomEvmFactory, BlockValidator, IntoInput, IntoPrimitives};
+use rsp_client_executor::{custom::CustomEvmFactory, BlockValidator, IntoInput};
+use crate::IntoPrimitives;
 use rsp_primitives::genesis::Genesis;
 use serde::de::DeserializeOwned;
 #[cfg(feature = "cuda")]

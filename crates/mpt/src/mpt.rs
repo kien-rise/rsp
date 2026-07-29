@@ -403,6 +403,12 @@ impl MptNode {
         &self.data
     }
 
+    /// Consumes the node and returns its underlying data.
+    #[inline]
+    pub fn into_data(self) -> MptNodeData {
+        self.data
+    }
+
     /// Retrieves the [MptNodeReference] reference of the node when it's referenced inside
     /// another node.
     ///
